@@ -24,6 +24,7 @@ import {
   createSatelliteBeacon,
   updateSatelliteBeacon,
 } from "./createSatelliteBeacon.js";
+import { createGhostTextSystem } from "./createGhostText.js";
 import { disposeMaterial } from "./disposeMaterial.js";
 
 const MODEL_PATH = "/models/satellite3.glb";
@@ -40,6 +41,7 @@ export function createSatelliteScene(mount) {
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x010205);
+    const ghostText = createGhostTextSystem(scene);
 
     const camera = new THREE.PerspectiveCamera(
       36,
@@ -236,6 +238,7 @@ const laserState = {
   burstStartedAt: Number.NEGATIVE_INFINITY,
   nextBurstAt: THREE.MathUtils.randFloat(2, 4),
   missesSatellite: false,
+  textEmitted: false,
   missOffset: new THREE.Vector3(),
   uplinkDirection: new THREE.Vector3(),
   downlinkDirection: new THREE.Vector3(),
@@ -521,6 +524,7 @@ const earthSurfaceRadius = EARTH_RADIUS + 0.09;
           laserState.nextBurstAt =
             elapsed + THREE.MathUtils.randFloat(2, 4);
           laserState.missesSatellite = Math.random() < 0.25;
+          laserState.textEmitted = false;
 
           const missSide = Math.random() < 0.5 ? -1 : 1;
           laserState.missOffset.set(
@@ -617,6 +621,15 @@ const earthSurfaceRadius = EARTH_RADIUS + 0.09;
           burstElapsed < relayDelay + 0.14;
         satelliteLaserImpact.position.copy(satelliteLaserPoint);
 
+        if (
+          !laserState.missesSatellite &&
+          !laserState.textEmitted &&
+          burstElapsed >= relayDelay
+        ) {
+          ghostText.spawn(satelliteLaserPoint, elapsed);
+          laserState.textEmitted = true;
+        }
+
         const downlinkArrival =
           relayDelay + pulseDuration;
         outgoingEarthImpact.visible =
@@ -632,6 +645,7 @@ const earthSurfaceRadius = EARTH_RADIUS + 0.09;
         satelliteLaserImpact.scale.setScalar(impactPulse);
       }
 
+      ghostText.update(elapsed);
       composer.render(delta);
     }
 
